@@ -18,7 +18,6 @@ import urllib3
 from grandstream_home_api.const import (
     CONTENT_TYPE_FORM,
     CONTENT_TYPE_JSON,
-    DEFAULT_HTTPS_PORT,
     HEADER_AUTHORIZATION,
     HEADER_CONTENT_TYPE,
     HTTP_METHOD_GET,
@@ -327,7 +326,9 @@ class GWNSwitchAPI:
                 self._session.get if method.upper() == HTTP_METHOD_GET
                 else self._session.post
             )
-            response = session_method(url, timeout=timeout, **kwargs)
+            response = session_method(
+                url, timeout=timeout, verify=self._verify_ssl, **kwargs
+            )
             response.raise_for_status()
 
             result = response.json()
@@ -406,7 +407,10 @@ class GWNSwitchAPI:
         }
 
         try:
-            response = self._session.get(url, headers=headers, timeout=GWN_SWITCH_TIMEOUT)
+            # Explicit verify to keep REQUESTS_CA_BUNDLE from overriding verify=False
+            response = self._session.get(
+                url, headers=headers, timeout=GWN_SWITCH_TIMEOUT, verify=self._verify_ssl
+            )
             response.raise_for_status()
             result = response.json()
             _LOGGER.info("home_login (fetch RSA key) response: %s", mask_sensitive_data(result))
@@ -642,7 +646,11 @@ class GWNSwitchAPI:
 
         try:
             response = self._session.post(
-                url, headers=headers, data=data, timeout=GWN_SWITCH_TIMEOUT
+                url,
+                headers=headers,
+                data=data,
+                timeout=GWN_SWITCH_TIMEOUT,
+                verify=self._verify_ssl,
             )
             response.raise_for_status()
             result = response.json()
@@ -1224,7 +1232,11 @@ class GWNSwitchAPI:
         last_data: dict[str, Any] | None = None
         try:
             response = self._session.get(
-                url, headers=headers, timeout=GWN_SWITCH_TIMEOUT, stream=True
+                url,
+                headers=headers,
+                timeout=GWN_SWITCH_TIMEOUT,
+                stream=True,
+                verify=self._verify_ssl,
             )
             response.raise_for_status()
 
@@ -1282,6 +1294,7 @@ class GWNSwitchAPI:
                 headers=headers,
                 timeout=(GWN_SWITCH_TIMEOUT, FIRMWARE_INSTALL_TIMEOUT),
                 stream=True,
+                verify=self._verify_ssl,
             )
             response.raise_for_status()
 
