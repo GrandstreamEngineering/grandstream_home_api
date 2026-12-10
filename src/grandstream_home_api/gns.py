@@ -190,6 +190,7 @@ class GNSNasAPI:
         self.session_id: str | None = None
         self.session: requests.Session = requests.Session()
         self.session.verify = verify_ssl  # Configure SSL verification based on setting
+        self._verify_ssl = verify_ssl  # Kept for explicit per-request verify
 
         # URL configuration
         self._use_https: bool = use_https
@@ -266,7 +267,9 @@ class GNSNasAPI:
                 return None, False
 
             # Execute request
-            response = session_method(url, timeout=timeout, **kwargs)
+            response = session_method(
+                url, timeout=timeout, verify=self._verify_ssl, **kwargs
+            )
             self._last_response = response  # Store for session retry decorator
             response.raise_for_status()
 
